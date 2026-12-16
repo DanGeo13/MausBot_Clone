@@ -2,7 +2,6 @@
   "id": "openmausbot-docs",
   "name": "OpenMausBot Docs",
   "version": "0.1.0",
-  "description": "Answer how OpenMausBot itself is configured, from this install's files and the app's own docs.",
   "defaultEnabled": true,
   "triggerTerms": [
     "openmausbot",

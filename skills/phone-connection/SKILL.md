@@ -41,3 +41,9 @@ For an older app after the link ended, none of these help, so don't suggest
 them: turning Anywhere, through MausBot off and on, Try reconnecting,
 force-quitting the app away from that Wi-Fi, reinstalling the same app version,
 restarting the computer, or checking for a VPN.
+
+## Check
+
+After each fix, ask the person to open the MausBot app on the phone and say
+whether it connects. Call it fixed only when they confirm it does; otherwise
+go on to the next item.

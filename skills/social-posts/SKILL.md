@@ -73,6 +73,11 @@ so it fits at every size.
 These slides show in the preview only. To post them for real, the person needs them as images, or as a PDF for LinkedIn: say so
 plainly. This skill can't export them.
 
+## Check
+
+Before you hand the posts over, read every limit the cards flag against the table below. Shorten the text or change the
+media to fit, or tell the person which limit a platform's version breaks and why you kept it.
+
 ## What each platform wants
 
 From each platform's own docs. The cards note these quietly; nothing is ever blocked.

@@ -10,7 +10,7 @@ import { DATA_DIR, type AppConfig } from "./config.ts";
 import { githubSkillOriginSchema, skillFolderDigest, skillFolderRecordSchema, writeSkillFolder } from "./skill-folder.ts";
 import { entryExistsWithoutFollowing } from "./skill-storage.ts";
 import type { GitHubSkillOrigin } from "../shared/skill-import.ts";
-import { isSkillName, parseSkillMd, SKILL_FILE_MAX_BYTES } from "../shared/skill-md.ts";
+import { isSkillName, parseSkillMd, readSkillFrontmatter, SKILL_FILE_MAX_BYTES } from "../shared/skill-md.ts";
 import type { SkillPackageStamp } from "./skills.ts";
 
 export function skillsLibraryEnabled(cfg: AppConfig): boolean {
@@ -41,7 +41,7 @@ function strings(value: unknown): string[] | null {
     : null;
 }
 
-export function parseSkillManifest(value: unknown, directory: string): SkillManifest {
+export function parseSkillManifest(value: unknown, directory: string, skillDescription?: string): SkillManifest {
   if (!value || typeof value !== "object") throw new Error(`${directory}/manifest.json is invalid`);
   const raw = value as Record<string, unknown>;
   const id = typeof raw.id === "string" ? raw.id : "";
@@ -50,7 +50,8 @@ export function parseSkillManifest(value: unknown, directory: string): SkillMani
   if (!SAFE_ID.test(id) || id !== basename(directory)) throw new Error(`${directory}/manifest.json has an invalid id`);
   if (typeof raw.name !== "string" || !raw.name.trim()) throw new Error(`${directory}/manifest.json has no name`);
   if (typeof raw.version !== "string" || !/^\d+\.\d+\.\d+$/.test(raw.version)) throw new Error(`${directory}/manifest.json has an invalid version`);
-  if (typeof raw.description !== "string" || !raw.description.trim()) throw new Error(`${directory}/manifest.json has no description`);
+  const description = skillDescription?.trim() || (typeof raw.description === "string" ? raw.description.trim() : "");
+  if (!description) throw new Error(`${directory}/SKILL.md has no description`);
   if (typeof raw.defaultEnabled !== "boolean") throw new Error(`${directory}/manifest.json has no defaultEnabled flag`);
   if (!triggerTerms?.length) throw new Error(`${directory}/manifest.json has no trigger terms`);
   if (!requiredCapabilities) throw new Error(`${directory}/manifest.json has invalid capabilities`);
@@ -58,7 +59,7 @@ export function parseSkillManifest(value: unknown, directory: string): SkillMani
     id,
     name: raw.name.trim(),
     version: raw.version,
-    description: raw.description.trim(),
+    description,
     defaultEnabled: raw.defaultEnabled,
     triggerTerms,
     requiredCapabilities,
@@ -69,9 +70,10 @@ function loadSkillDirectory(directory: string): BundledSkill | null {
   const manifestPath = join(directory, "manifest.json");
   const skillPath = join(directory, "SKILL.md");
   if (!existsSync(manifestPath) || !existsSync(skillPath)) return null;
-  const manifest = parseSkillManifest(JSON.parse(readFileSync(manifestPath, "utf8")), directory);
   const instructions = readFileSync(skillPath, "utf8").trim();
-  if (!instructions.startsWith("---")) throw new Error(`${skillPath} has no skill frontmatter`);
+  const frontmatter = readSkillFrontmatter(instructions);
+  if (!frontmatter) throw new Error(`${skillPath} has no skill frontmatter`);
+  const manifest = parseSkillManifest(JSON.parse(readFileSync(manifestPath, "utf8")), directory, frontmatter.fields.description);
   return { manifest, instructions, directory };
 }
 

@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { APP_LIMITS } from "../shared/app.ts";
 import { JSX_PAGE_LIBRARIES, JSX_PAGE_MODULES } from "../shared/app-frame/jsx-page.ts";
 import { BOT_HTML_CDNS } from "../shared/app-frame/csp.ts";
+import { readSkillFrontmatter } from "../shared/skill-md.ts";
 import { loadBundledSkills, loadUserSkills, mergeSkills, parseSkillManifest, renderSkillInstructions, selectBundledSkills, type BundledSkill } from "./skill-library.ts";
 
 const instructionsFor = (text: string, capabilities: string[], skills: BundledSkill[], options?: { includeRoot?: boolean }) =>
@@ -58,6 +59,29 @@ describe("bundled skill library", () => {
     writeFileSync(join(broken, "SKILL.md"), "broken");
 
     expect(loadUserSkills(root).map((skill) => skill.manifest.id)).toEqual(["file-expense"]);
+  });
+
+  it("takes a skill's description from its SKILL.md, falling back to an older manifest's", () => {
+    const root = mkdtempSync(join(tmpdir(), "openmausbot-skills-description-"));
+    const write = (id: string, manifest: Record<string, unknown>, skillMd: string) => {
+      mkdirSync(join(root, id));
+      writeFileSync(join(root, id, "manifest.json"), JSON.stringify({
+        id, name: id, version: "1.0.0", defaultEnabled: true, triggerTerms: [id], requiredCapabilities: [], ...manifest,
+      }));
+      writeFileSync(join(root, id, "SKILL.md"), skillMd);
+    };
+    write("from-skill", { description: "Stale manifest text" }, "---\nname: from-skill\ndescription: \"From SKILL.md\"\n---\nBody.\n");
+    write("older-manifest", { description: "From the manifest" }, "---\nname: older-manifest\n---\nBody.\n");
+    write("no-description", {}, "---\nname: no-description\n---\nBody.\n");
+
+    const descriptions = Object.fromEntries(loadUserSkills(root).map((skill) => [skill.manifest.id, skill.manifest.description]));
+    expect(descriptions).toEqual({ "from-skill": "From SKILL.md", "older-manifest": "From the manifest" });
+  });
+
+  it("gives every bundled skill the description its SKILL.md declares", () => {
+    for (const skill of loadBundledSkills(join(process.cwd(), "skills"))) {
+      expect(skill.manifest.description).toBe(readSkillFrontmatter(skill.instructions)?.fields.description);
+    }
   });
 
   it("does not let a user skill shadow a bundled skill id", () => {
